@@ -15,9 +15,16 @@ vendor software (see [OpenRGB issue #2641](https://gitlab.com/CalcProgrammer1/Op
 ./install.sh
 ```
 
-Idempotent. It symlinks `firefly-rgb` into `~/.local/bin`, installs the udev
-rule (the only step that needs sudo) so no root is required afterwards, and
-wires the KeyboardRGB plugin into DankMaterialShell if present.
+Idempotent, plain POSIX sh. It symlinks `firefly-rgb` into `~/.local/bin`,
+installs the udev rule (the only step that needs root — via sudo or doas) so
+no root is required afterwards, and wires the KeyboardRGB plugin into
+DankMaterialShell if present (skipped otherwise; the CLI works on its own).
+
+Requirements: Linux with hidraw (any mainstream kernel) and Python 3 — no
+pip packages. On systemd distros the udev rule grants the logged-in user
+access via `uaccess`; on non-systemd systems (Alpine, Void, Gentoo/OpenRC,
+...) the installer falls back to a `plugdev` group and adds you to it (log
+out and back in once after the first install).
 
 ## Usage
 

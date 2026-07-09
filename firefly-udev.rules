@@ -1,4 +1,9 @@
-# Cosmic Byte CB-GK-16 Firefly keyboard (04d9:a1cd) — allow the logged-in
-# user to control RGB lighting via hidraw without root.
+# Cosmic Byte CB-GK-16 Firefly keyboard (04d9:a1cd) — allow non-root users
+# to control RGB lighting via hidraw.
+#   - TAG+="uaccess": systemd-logind grants the active seat user an ACL
+#     (covers Ubuntu/Fedora/Debian/Arch/openSUSE and every systemd distro).
+#   - MODE/GROUP: fallback for non-systemd systems (Alpine, Void, Gentoo/
+#     OpenRC, ...) where the uaccess tag does nothing; members of the
+#     plugdev group get access instead (install.sh creates the group).
 # Install: sudo cp firefly-udev.rules /etc/udev/rules.d/70-firefly-kbd.rules
-KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="a1cd", TAG+="uaccess"
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="a1cd", TAG+="uaccess", MODE="0660", GROUP="plugdev"
