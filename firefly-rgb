@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""RGB control for the Cosmic Byte CB-GK-16 Firefly keyboard (04d9:a1cd).
+
+Talks to the keyboard's vendor HID interface (USB interface 2) through
+/dev/hidraw, so it needs no libraries beyond the Python stdlib.
+
+Protocol verified against USB captures of the Windows vendor software
+(OpenRGB issue #2641; initial port from github.com/Arjun31415/Firefly-cli):
+
+  1. SET_REPORT(feature): 30 00 00 00 00 55 aa 00        -- session header
+  2. interrupt OUT, 64 bytes: 7x RGB palette, each channel scaled to 0..63
+  3. SET_REPORT(feature): 08 <effect> <brightness> <period> <loop> <ci> c4 3b
+     period: 1 (fastest) .. 7 (slowest); loop: 1 = cycle palette colors,
+     0 = use palette[ci]. ci must be 0..6 -- the firmware silently drops
+     the whole command if it is out of range.
+
+The device replies to each command on interface 1's interrupt IN endpoint;
+the kernel drains that automatically, no read-back is needed.
+
+Examples:
+  firefly-rgb static --color '#00ffcc'
+  firefly-rgb wave
+  firefly-rgb breathe --ci 2
+  firefly-rgb static --colors '#ff0000,#00ff00,#ffff00,#0000ff,#00ffff,#ff00ff,#ffffff' --ci 7
+"""
+
+import argparse
+import fcntl
+import glob
+import os
+import re
+import sys
+import time
+
+VID_PID = "04D9:A1CD"
+RGB_INTERFACE = 2  # vendor interface with the interrupt OUT endpoint (0x04)
+
+EFFECTS = [
+    "static", "breathe", "fade", "getting_off", "little_stars", "laser",
+    "wave", "neon", "raindrop", "ripple", "wave2", "swirl",
+]
+
+DEFAULT_PALETTE = ["#ff0000", "#00ff00", "#ffff00", "#0000ff",
+                   "#00ffff", "#ff00ff", "#ffffff"]
+
+
+def hidiocsfeature(length):
+    # _IOC(_IOC_READ|_IOC_WRITE, 'H', 0x06, length)
+    return (3 << 30) | (length << 16) | (ord("H") << 8) | 0x06
+
+
+def find_device():
+    for dev in sorted(glob.glob("/sys/class/hidraw/hidraw*")):
+        path = os.path.realpath(os.path.join(dev, "device"))
+        if VID_PID in path and f":1.{RGB_INTERFACE}/" in path + "/":
+            return "/dev/" + os.path.basename(dev)
+    sys.exit("error: CB-GK-16 Firefly not found -- is it plugged in?")
+
+
+def parse_color(color):
+    m = re.fullmatch(r"#?([0-9a-fA-F]{6})", color.strip())
+    if not m:
+        sys.exit(f"error: invalid color {color!r}, expected e.g. '#ff8800'")
+    v = int(m.group(1), 16)
+    return [(v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF]
+
+
+def send_feature(fd, data):
+    buf = bytes([0x00]) + bytes(data)  # report ID 0 + payload
+    fcntl.ioctl(fd, hidiocsfeature(len(buf)), buf)
+
+
+def main():
+    p = argparse.ArgumentParser(
+        description="Set RGB lighting on the Cosmic Byte CB-GK-16 Firefly.",
+        epilog="Effects: " + ", ".join(EFFECTS))
+    p.add_argument("effect", choices=EFFECTS, metavar="EFFECT",
+                   help="lighting effect (see list below)")
+    p.add_argument("--color", metavar="HEX",
+                   help="single color; shorthand for a palette of this color with --ci 0")
+    p.add_argument("--colors", metavar="HEX,HEX,...",
+                   help="palette of exactly 7 comma-separated hex colors")
+    p.add_argument("--ci", type=int, default=7, choices=range(8),
+                   help="palette index the effect uses; 7 cycles through all (default: 7)")
+    p.add_argument("--brightness", type=int, default=63, choices=range(64),
+                   metavar="0-63", help="brightness, 0-63 (default: 63)")
+    p.add_argument("--speed", type=int, default=4, choices=range(1, 8),
+                   metavar="1-7", help="effect speed, 1 slowest, 7 fastest (default: 4)")
+    args = p.parse_args()
+
+    if args.color and args.colors:
+        p.error("--color and --colors are mutually exclusive")
+    if args.color:
+        palette = [args.color] * 7
+        args.ci = 0
+    elif args.colors:
+        palette = args.colors.split(",")
+        if len(palette) != 7:
+            p.error(f"--colors needs exactly 7 colors, got {len(palette)}")
+    else:
+        palette = DEFAULT_PALETTE
+
+    payload = bytearray(64)
+    for i, color in enumerate(palette):
+        r, g, b = parse_color(color)
+        payload[i * 3:i * 3 + 3] = (r // 4, g // 4, b // 4)  # device wants 0..63
+
+    dev = find_device()
+    try:
+        fd = os.open(dev, os.O_RDWR)
+    except PermissionError:
+        sys.exit(f"error: no permission for {dev} -- install the udev rule "
+                 "(see firefly-udev.rules) or run with sudo")
+
+    loop = 1 if args.ci == 7 else 0
+    ci = 0 if args.ci == 7 else args.ci
+    period = 8 - args.speed  # firmware byte: 1 fastest .. 7 slowest
+
+    try:
+        send_feature(fd, [0x30, 0, 0, 0, 0, 0x55, 0xAA, 0])
+        time.sleep(0.005)
+        os.write(fd, bytes([0x00]) + bytes(payload))  # report ID 0 + 64 bytes
+        time.sleep(0.015)
+        send_feature(fd, [0x08, EFFECTS.index(args.effect), args.brightness,
+                          period, loop, ci, 0xC4, 0x3B])
+    finally:
+        os.close(fd)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,4 @@
+# Cosmic Byte CB-GK-16 Firefly keyboard (04d9:a1cd) — allow the logged-in
+# user to control RGB lighting via hidraw without root.
+# Install: sudo cp firefly-udev.rules /etc/udev/rules.d/70-firefly-kbd.rules
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="a1cd", TAG+="uaccess"

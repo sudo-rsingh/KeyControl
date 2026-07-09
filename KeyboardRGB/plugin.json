@@ -1,0 +1,13 @@
+{
+    "id": "keyboardRgb",
+    "name": "Keyboard RGB",
+    "description": "Control the Cosmic Byte Firefly keyboard RGB lighting",
+    "version": "1.0.0",
+    "author": "rakshit",
+    "type": "widget",
+    "capabilities": ["dankbar-widget"],
+    "component": "./KeyboardRgbWidget.qml",
+    "icon": "keyboard",
+    "requires": ["firefly-rgb"],
+    "permissions": ["settings_read", "settings_write", "process"]
+}
