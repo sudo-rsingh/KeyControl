@@ -1,4 +1,4 @@
-# desk-setup
+# KeyControl
 
 Linux tooling for my desk: RGB control for the **Cosmic Byte CB-GK-16 Firefly**
 keyboard (USB `04d9:a1cd`, Holtek), plus a
