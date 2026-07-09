@@ -15,6 +15,16 @@ vendor software (see [OpenRGB issue #2641](https://gitlab.com/CalcProgrammer1/Op
 ./install.sh
 ```
 
+On Arch Linux you can build a proper package instead:
+
+```sh
+cd packaging/arch && makepkg -si
+```
+
+It installs `firefly-rgb` to `/usr/bin`, the udev rule to
+`/usr/lib/udev/rules.d`, and the DMS widget to `/usr/share/keycontrol/`
+(the post-install output shows the one-liner to link it into DMS).
+
 Idempotent, plain POSIX sh. It symlinks `firefly-rgb` into `~/.local/bin`,
 installs the udev rule (the only step that needs root — via sudo or doas) so
 no root is required afterwards, and wires the KeyboardRGB plugin into

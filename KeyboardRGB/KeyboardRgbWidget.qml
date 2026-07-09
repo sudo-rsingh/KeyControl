@@ -6,7 +6,8 @@ import qs.Modules.Plugins
 PluginComponent {
     id: root
 
-    readonly property string fireflyCmd: "/home/rakshit/.local/bin/firefly-rgb"
+    // Resolved via PATH: ~/.local/bin (manual install) or /usr/bin (package).
+    readonly property string fireflyCmd: "firefly-rgb"
     readonly property var effectNames: ["static", "breathe", "fade", "getting_off", "little_stars", "laser", "wave", "neon", "raindrop", "ripple", "wave2", "swirl"]
     readonly property var effectLabels: ["Static", "Breathe", "Fade", "Fade Out", "Stars", "Laser", "Wave", "Neon", "Raindrop", "Ripple", "Wave 2", "Swirl"]
     readonly property var swatches: ["#ff0000", "#ff8800", "#ffff00", "#00ff00", "#00ffcc", "#00aaff", "#0000ff", "#8800ff", "#ff00ff", "#ffffff"]

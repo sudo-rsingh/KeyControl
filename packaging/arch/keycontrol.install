@@ -1,0 +1,9 @@
+post_install() {
+    cat <<'EOF'
+:: Replug the keyboard (or run 'sudo udevadm trigger --subsystem-match=hidraw')
+   so the udev rule takes effect, then try: firefly-rgb wave
+:: Optional DankMaterialShell bar widget:
+     ln -s /usr/share/keycontrol/KeyboardRGB ~/.config/DankMaterialShell/plugins/
+     dms ipc call plugins enable keyboardRgb
+EOF
+}

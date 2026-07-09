@@ -1,0 +1,38 @@
+# Maintainer: Rakshit Kumar Singh <rakshitsingh421@gmail.com>
+pkgname=keycontrol-git
+pkgver=r4.cad2066
+pkgrel=1
+pkgdesc="RGB control for the Cosmic Byte CB-GK-16 Firefly keyboard, with a DankMaterialShell bar widget"
+arch=('any')
+url="https://github.com/sudo-rsingh/KeyControl"
+license=('MIT')
+depends=('python' 'systemd')
+makedepends=('git')
+optdepends=('dms-shell-git: DankMaterialShell status bar widget')
+provides=('keycontrol')
+conflicts=('keycontrol')
+install=keycontrol.install
+source=("keycontrol::git+${url}.git")
+sha256sums=('SKIP')
+
+pkgver() {
+    cd keycontrol
+    printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+package() {
+    cd keycontrol
+    install -Dm755 firefly-rgb "$pkgdir/usr/bin/firefly-rgb"
+    install -Dm644 firefly-udev.rules \
+        "$pkgdir/usr/lib/udev/rules.d/70-firefly-kbd.rules"
+    # The rule's non-systemd fallback group; created at install time by
+    # the systemd-sysusers pacman hook.
+    echo 'g plugdev - -' | install -Dm644 /dev/stdin \
+        "$pkgdir/usr/lib/sysusers.d/keycontrol.conf"
+    install -Dm644 KeyboardRGB/plugin.json \
+        "$pkgdir/usr/share/keycontrol/KeyboardRGB/plugin.json"
+    install -Dm644 KeyboardRGB/KeyboardRgbWidget.qml \
+        "$pkgdir/usr/share/keycontrol/KeyboardRGB/KeyboardRgbWidget.qml"
+    install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
